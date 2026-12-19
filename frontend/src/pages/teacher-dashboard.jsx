@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { recommendStudentsForTeacher } from '../utils/api.js'
-import { supabase } from '../lib/supabaseClient.js'
 import styles from '../components/AuthStyles.module.css'
 
 const DEMO_TEACHER = {
@@ -30,7 +29,6 @@ function getStoredTopSkills() {
 
 export default function TeacherDashboard() {
   const navigate = useNavigate()
-  const [session, setSession] = useState(null)
   const [students, setStudents] = useState([])
   const [error, setError] = useState('')
   const [topSkills, setTopSkills] = useState(getStoredTopSkills)
@@ -38,19 +36,15 @@ export default function TeacherDashboard() {
   useEffect(() => {
     const selectedSkills = getStoredTopSkills()
     setTopSkills(selectedSkills)
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
     recommendStudentsForTeacher(DEMO_TEACHER.id, selectedSkills)
       .then(data => setStudents(data.recommendations || []))
       .catch(err => setError(err.response?.data?.detail || 'Could not load student matches.'))
   }, [])
 
-  async function handleLogout() {
+  function handleLogout() {
     localStorage.removeItem('margdarshak_teacher_demo')
-    await supabase.auth.signOut()
-    navigate('/teacher-login', { replace: true })
+    navigate('/', { replace: true })
   }
-
-  const isDemo = localStorage.getItem('margdarshak_teacher_demo') === 'true'
 
   return (
     <div className={styles.dashboardShell}>
@@ -63,10 +57,10 @@ export default function TeacherDashboard() {
           </div>
         </div>
         <div className={styles.dashboardUserBlock}>
-          <span className={styles.dashboardUserLabel}>{isDemo ? 'Demo teacher' : 'Signed in as teacher'}</span>
-          <span className={styles.dashboardUserValue}>{isDemo ? DEMO_TEACHER.email : (session?.user?.email || 'Teacher')}</span>
+          <span className={styles.dashboardUserLabel}>Portal</span>
+          <span className={styles.dashboardUserValue}>{DEMO_TEACHER.name}</span>
         </div>
-        <button type="button" className={styles.logoutBtn} onClick={handleLogout}>Logout</button>
+        <button type="button" className={styles.logoutBtn} onClick={handleLogout}>Home</button>
       </header>
 
       <main className={styles.teacherWorkspace}>

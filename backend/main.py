@@ -166,25 +166,32 @@ def roast_resume_endpoint(
     Takes original resume PDF, selected target role, roast tone, and prior analysis context.
     Returns deterministic quality scoring, section critique, and constructive witty roast.
     """
-    if not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="Only PDF files are supported for resume roasting.")
+    filename = (file.filename or "").lower()
+    image_extensions = {".jpg", ".jpeg", ".png", ".webp"}
+    is_pdf = filename.endswith(".pdf")
+    is_image = any(filename.endswith(extension) for extension in image_extensions)
+    if not is_pdf and not is_image:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file type. Upload a PDF, JPG, JPEG, PNG, or WEBP resume for roasting."
+        )
 
-    pdf_bytes = file.file.read()
-    if len(pdf_bytes) == 0:
+    file_bytes = file.file.read()
+    if len(file_bytes) == 0:
         raise HTTPException(status_code=400, detail="Uploaded resume file is empty.")
 
-    extraction = extract_text_from_pdf(pdf_bytes)
+    extraction = extract_text_from_pdf(file_bytes) if is_pdf else extract_text_from_image(file_bytes)
     if extraction.get("status") == "error":
         raise HTTPException(
             status_code=422,
-            detail="Resume text could not be analyzed. Please upload a text-based PDF."
+            detail=extraction.get("message") or "Resume text could not be analyzed. Please upload a readable PDF or image."
         )
 
     raw_text = extraction.get("raw_text", "")
     if len(raw_text.strip()) < 40:
         raise HTTPException(
             status_code=422,
-            detail="Insufficient readable text found in PDF. Please ensure the PDF has selectable text."
+            detail="Insufficient readable text found in resume. Please upload a clearer PDF or image."
         )
 
     context_dict = {}
@@ -329,6 +336,7 @@ def analyze_resume(file: UploadFile = File(...)):
             "step1_extraction": {
                 "char_count": extraction["char_count"],
                 "word_count": extraction["word_count"],
+                "raw_text": raw_text,
                 "raw_text_preview": raw_text[:400],
                 "source_type": extraction.get("source_type", "pdf"),
                 "ocr_used": extraction.get("ocr_used", False),

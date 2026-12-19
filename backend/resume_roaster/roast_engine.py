@@ -96,5 +96,6 @@ class RoastEngine:
             top_fixes=top_fixes,
             ats_keywords_to_consider=missing_ats_keywords[:6],
             revised_sections=revised_sections,
+            resume_text=resume_text,
             method="MargDarshak Resume Quality Estimate & Roast Engine"
         )

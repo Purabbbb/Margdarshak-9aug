@@ -42,6 +42,7 @@ class RoastResponse(BaseModel):
     top_fixes: List[str]
     ats_keywords_to_consider: List[str]
     revised_sections: Dict[str, str] = {}
+    resume_text: str = ""
     method: str = "MargDarshak Resume Quality Estimate & Roast Engine"
 
 

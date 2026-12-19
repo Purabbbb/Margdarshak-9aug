@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabaseClient.js'
 import styles from './AuthStyles.module.css'
 
 export default function SignupForm({ role = 'student' }) {
@@ -8,46 +7,10 @@ export default function SignupForm({ role = 'student' }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [status, setStatus] = useState('')
-  const [loading, setLoading] = useState(false)
 
-  async function handleSignup(event) {
+  function handleSignup(event) {
     event.preventDefault()
-    setStatus('')
-
-    if (password !== confirmPassword) {
-      setStatus('Passwords do not match')
-      return
-    }
-
-    setLoading(true)
-    const { data, error } = await supabase.auth.signUp({
-      email: username,
-      password,
-      options: {
-        data: {
-          display_name: username,
-          role,
-        },
-      },
-    })
-
-    if (error) {
-      setStatus(error.message)
-      setLoading(false)
-      return
-    }
-
-    if (data.session) {
-      navigate(role === 'teacher' ? '/teacher/dashboard' : '/dashboard')
-      return
-    }
-
-    if (data.user && !data.session) {
-      setStatus('Check your email to confirm signup')
-    }
-
-    setLoading(false)
+    navigate(role === 'teacher' ? '/teacher/dashboard' : '/dashboard')
   }
 
   return (
@@ -58,11 +21,10 @@ export default function SignupForm({ role = 'student' }) {
         <span className={`${styles.fieldLabel} ${styles.darkLabel}`}>Username</span>
         <input
           className={styles.input}
-          type="email"
-          placeholder="..............."
+          type="text"
+          placeholder="Optional"
           value={username}
           onChange={event => setUsername(event.target.value)}
-          required
         />
       </div>
 
@@ -71,10 +33,9 @@ export default function SignupForm({ role = 'student' }) {
         <input
           className={styles.input}
           type="password"
-          placeholder="..............."
+          placeholder="Optional"
           value={password}
           onChange={event => setPassword(event.target.value)}
-          required
         />
       </div>
 
@@ -83,25 +44,15 @@ export default function SignupForm({ role = 'student' }) {
         <input
           className={styles.input}
           type="password"
-          placeholder="..............."
+          placeholder="Optional"
           value={confirmPassword}
           onChange={event => setConfirmPassword(event.target.value)}
-          required
         />
       </div>
 
-      <button type="submit" className={`${styles.submitBtn} ${styles.darkSubmit}`} disabled={loading}>
-        {loading ? (
-          <>
-            <span className={`${styles.spinner} ${styles.darkSpinner}`} />
-            Creating...
-          </>
-        ) : (
-          'Create Account'
-        )}
+      <button type="submit" className={`${styles.submitBtn} ${styles.darkSubmit}`}>
+        {role === 'teacher' ? 'Open Teacher Dashboard' : 'Open Student Dashboard'}
       </button>
-
-      {status && <p className={styles.statusText}>{status}</p>}
     </form>
   )
 }

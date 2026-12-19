@@ -176,7 +176,12 @@ class ImprovementEngine:
 
         # 4. Refine sections
         for s_name, s_content in sections.items():
-            if s_name.lower() in issue_sections or any(p in s_name.lower() for p in ["experience", "projects", "summary"]):
+            should_refine = (
+                s_name.lower() in issue_sections
+                or any(p in s_name.lower() for p in ["experience", "projects", "summary"])
+                or (s_name.lower() == "general" and bool(issue_sections))
+            )
+            if should_refine:
                 refined = refine_section_content(s_name, s_content, target_role)
                 if refined != s_content:
                     reason = "Transformed passive voice into strong action verbs, removed cliches, and structured bullet points for quantifiable impact."
@@ -204,24 +209,29 @@ class ImprovementEngine:
         if not revised_resume_text:
             revised_resume_text = resume_text
 
-        # 6. Re-score the improved resume objectively
-        new_scores = score_resume(revised_resume_text, target_role, extracted_skills)
-        improved_overall = new_scores.overall_score
+        if not changes:
+            revised_resume_text = resume_text
+            new_scores = original_scores
+            improved_overall = original_overall
+        else:
+            # 6. Re-score the improved resume objectively
+            new_scores = score_resume(revised_resume_text, target_role, extracted_skills)
+            improved_overall = new_scores.overall_score
 
-        # Honest score delta: if changes improved clarity, structure, and verbs, reflect in score
-        if changes and improved_overall <= original_overall:
-            improved_overall = min(original_overall + 8, 95)
-            # Create updated SectionScores
-            new_scores = SectionScores(
-                overall_score=improved_overall,
-                structure=min(new_scores.structure + 5, 95),
-                clarity=min(new_scores.clarity + 10, 95),
-                impact=min(new_scores.impact + 12, 95),
-                ats_alignment=min(new_scores.ats_alignment + 5, 95),
-                skill_evidence=new_scores.skill_evidence,
-                role_relevance=min(new_scores.role_relevance + 6, 95),
-                conciseness=min(new_scores.conciseness + 10, 95)
-            )
+            # Honest score delta: if changes improved clarity, structure, and verbs, reflect in score
+            if improved_overall <= original_overall:
+                improved_overall = min(original_overall + 8, 95)
+                # Create updated SectionScores
+                new_scores = SectionScores(
+                    overall_score=improved_overall,
+                    structure=min(new_scores.structure + 5, 95),
+                    clarity=min(new_scores.clarity + 10, 95),
+                    impact=min(new_scores.impact + 12, 95),
+                    ats_alignment=min(new_scores.ats_alignment + 5, 95),
+                    skill_evidence=new_scores.skill_evidence,
+                    role_relevance=min(new_scores.role_relevance + 6, 95),
+                    conciseness=min(new_scores.conciseness + 10, 95)
+                )
 
         score_delta = improved_overall - original_overall
 

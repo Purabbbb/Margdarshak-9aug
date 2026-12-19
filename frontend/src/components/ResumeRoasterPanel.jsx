@@ -45,16 +45,16 @@ export default function ResumeRoasterPanel({ analysis, resumeFile }) {
 
   // Keep currentFile in sync if prop changes
   useEffect(() => {
-    if (resumeFile && !currentFile) {
+    if (resumeFile) {
       setCurrentFile(resumeFile)
     }
   }, [resumeFile])
 
-  // PDF Dropzone for fallback
+  // PDF & Image Dropzone for fallback
   const onDrop = useCallback((acceptedFiles, rejectedFiles) => {
     setError(null)
     if (rejectedFiles.length > 0) {
-      setError('Please upload a PDF file only.')
+      setError('Please upload a PDF or image file (JPG, JPEG, PNG, or WEBP).')
       return
     }
     if (acceptedFiles.length > 0) {
@@ -64,7 +64,12 @@ export default function ResumeRoasterPanel({ analysis, resumeFile }) {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { 'application/pdf': ['.pdf'] },
+    accept: {
+      'application/pdf': ['.pdf'],
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png'],
+      'image/webp': ['.webp'],
+    },
     maxFiles: 1,
     maxSize: 5 * 1024 * 1024,
   })
@@ -100,7 +105,11 @@ export default function ResumeRoasterPanel({ analysis, resumeFile }) {
         description: 'Baseline Resume',
         sectionScores: data.section_scores,
         changes: [],
-        resumeText: analysis?.pipeline?.step1_extraction?.raw_text_preview || '',
+        resumeText:
+          data.resume_text ||
+          analysis?.pipeline?.step1_extraction?.raw_text ||
+          analysis?.pipeline?.step1_extraction?.raw_text_preview ||
+          '',
       }
       setVersions([initialVer])
       setActiveVersionIndex(0)
@@ -116,7 +125,12 @@ export default function ResumeRoasterPanel({ analysis, resumeFile }) {
 
   // Apply Single Fix or Auto-Improve All
   async function handleApplyFix(issue = null) {
-    const rawResumeText = analysis?.pipeline?.step1_extraction?.raw_text_preview || roastData?.summary || ''
+    const rawResumeText =
+      roastData?.resume_text ||
+      analysis?.pipeline?.step1_extraction?.raw_text ||
+      analysis?.pipeline?.step1_extraction?.raw_text_preview ||
+      roastData?.summary ||
+      ''
     const baseText = currentRevisedText || rawResumeText
 
     const targetIssueIds = issue ? [issue.id] : (roastData?.issues || []).map(i => i.id)
@@ -281,8 +295,8 @@ export default function ResumeRoasterPanel({ analysis, resumeFile }) {
             <div {...getRootProps()} className={`${styles.dropzone} ${isDragActive ? styles.dropActive : ''}`}>
               <input {...getInputProps()} />
               <div className={styles.dropIcon}>📂</div>
-              <p>Drag & drop your resume PDF here, or click to browse</p>
-              <span className={styles.dropHint}>Supports text-based PDF up to 5MB</span>
+              <p>Drag & drop your resume PDF or image here, or click to browse</p>
+              <span className={styles.dropHint}>Supports PDF, JPG, JPEG, PNG, or WEBP up to 5MB</span>
             </div>
           )}
 

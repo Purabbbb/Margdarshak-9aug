@@ -7,7 +7,31 @@ preprocessing and analysis pipeline as PDF text.
 
 import io
 import os
+import shutil
 from typing import Dict
+
+
+def _resolve_tesseract_cmd() -> str | None:
+    """Return a valid tesseract executable path if available."""
+    env_cmd = os.environ.get("TESSERACT_CMD")
+    if env_cmd and os.path.isfile(env_cmd):
+        return env_cmd
+
+    path_cmd = shutil.which("tesseract")
+    if path_cmd and os.path.isfile(path_cmd):
+        return path_cmd
+
+    if os.name == "nt":
+        candidates = [
+            r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+            r"C:\Program Files\Tesseract-OCR\tesseract.exe\tesseract.exe",
+            r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+            r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe\tesseract.exe",
+        ]
+        for candidate in candidates:
+            if os.path.isfile(candidate):
+                return candidate
+    return None
 
 
 def extract_text_from_image(image_bytes: bytes) -> Dict[str, object]:
@@ -37,8 +61,9 @@ def extract_text_from_image(image_bytes: bytes) -> Dict[str, object]:
         return result
 
     try:
-        if os.name == "nt" and os.path.exists(r"C:\Program Files\Tesseract-OCR\tesseract.exe"):
-            pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        tesseract_cmd = _resolve_tesseract_cmd()
+        if tesseract_cmd:
+            pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
         image = Image.open(io.BytesIO(image_bytes))
         image.load()
         if image.width < 80 or image.height < 80:

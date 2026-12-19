@@ -1,48 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import UploadPage from './UploadPage.jsx'
 import DashboardPage from './DashboardPage.jsx'
-import { supabase } from '../lib/supabaseClient.js'
 import styles from '../components/AuthStyles.module.css'
 
 export default function Dashboard() {
   const navigate = useNavigate()
-  const [session, setSession] = useState(null)
   const [analysis, setAnalysis] = useState(null)
   const [resumeFile, setResumeFile] = useState(null)
   const [activeTab, setActiveTab] = useState('profile')
 
-  useEffect(() => {
-    let active = true
-
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
-      if (!active) return
-      if (!initialSession) {
-        navigate('/login', { replace: true })
-        return
-      }
-      setSession(initialSession)
-    })
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!nextSession) {
-        navigate('/login', { replace: true })
-        return
-      }
-      setSession(nextSession)
-    })
-
-    return () => {
-      active = false
-      subscription.unsubscribe()
-    }
-  }, [navigate])
-
-  async function handleLogout() {
-    await supabase.auth.signOut()
-    navigate('/login', { replace: true })
+  function handleLogout() {
+    navigate('/', { replace: true })
   }
 
   function handleAnalysisComplete(data, file = null) {
@@ -86,14 +55,12 @@ export default function Dashboard() {
         </div>
 
         <div className={styles.dashboardUserBlock}>
-          <span className={styles.dashboardUserLabel}>Signed in as</span>
-          <span className={styles.dashboardUserValue}>
-            {session?.user?.user_metadata?.display_name || session?.user?.email || 'User'}
-          </span>
+          <span className={styles.dashboardUserLabel}>Portal</span>
+          <span className={styles.dashboardUserValue}>Student</span>
         </div>
 
         <button type="button" className={styles.logoutBtn} onClick={handleLogout}>
-          Logout
+          Home
         </button>
       </header>
 
