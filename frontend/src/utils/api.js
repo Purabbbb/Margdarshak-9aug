@@ -1,10 +1,24 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+function normalizeApiUrl(rawUrl) {
+  const trimmed = (rawUrl || '').trim().replace(/\/+$/, '')
+  if (!trimmed) return 'http://localhost:8000'
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  return `https://${trimmed}`
+}
+
+const BASE_URL = normalizeApiUrl(import.meta.env.VITE_API_URL)
 
 const api = axios.create({
   baseURL: BASE_URL,
-  timeout: 60000,
+  timeout: 120000,
+})
+
+api.interceptors.response.use((response) => {
+  if (typeof response.data === 'string' && response.data.trim().startsWith('<')) {
+    throw new Error('Received HTML instead of JSON from the API. Verify VITE_API_URL points to the backend.')
+  }
+  return response
 })
 
 export async function analyzeResume(file, onUploadProgress) {
