@@ -77,7 +77,7 @@ export default function UploadPage({ onAnalysisComplete, compact = false }) {
       }
     } catch (err) {
       clearInterval(interval)
-      const msg = err.response?.data?.detail || err.message || 'Analysis failed. Is the backend running?'
+      const msg = err.response?.data?.detail || err.response?.data?.message || err.message || 'Analysis failed. Is the backend running?'
       setError(msg)
       setLoading(false)
     }
