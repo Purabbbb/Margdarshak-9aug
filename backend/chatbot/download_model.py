@@ -5,7 +5,11 @@ Prepares and verifies the lightweight ML intent classifier model.
 No external network downloads or heavy weights required.
 """
 
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from chatbot.intent_classifier import get_classifier
 
 def download_model():
